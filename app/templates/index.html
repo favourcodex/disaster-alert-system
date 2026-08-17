@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Disaster Alert System</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background-color: #f4f6f8; }
+        h1 { color: #1a252f; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #ddd; }
+        .LOW { color: green; font-weight: bold; }
+        .MODERATE { color: orange; font-weight: bold; }
+        .CRITICAL { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🌍 Community Disaster Early-Warning System</h1>
+
+    <div class="card">
+        <h2>Add New Global Location</h2>
+        <form action="/zones/add" method="post" style="display: flex; gap: 10px; align-items: center;">
+            <input type="text" name="name" placeholder="City/Zone Name (e.g., Tokyo)" required style="padding: 8px;">
+            <input type="number" step="any" name="latitude" placeholder="Latitude (e.g., 35.6762)" required style="padding: 8px;">
+            <input type="number" step="any" name="longitude" placeholder="Longitude (e.g., 139.6503)" required style="padding: 8px;">
+            <button type="submit" style="padding: 8px 16px;">Add Zone</button>
+        </form>
+    </div>
+    
+    <div class="card">
+        <h2>Monitored Zones & Active Status</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Zone Name</th>
+                    <th>Latitude</th>
+                    <th>Longitude</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for zone in zones %}
+                <tr>
+                    <td>{{ zone.name }}</td>
+                    <td>{{ zone.latitude }}</td>
+                    <td>{{ zone.longitude }}</td>
+                    <td>
+                        <form action="/zones/{{ zone.id }}/check" method="post">
+                            <button type="submit">Run Emergency Check</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Recent Alert Logs</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Zone ID</th>
+                    <th>Risk Level</th>
+                    <th>Risk Score</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alert in alerts %}
+                <tr>
+                    <td>{{ alert.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>{{ alert.zone_id }}</td>
+                    <td class="{{ alert.risk_level }}">{{ alert.risk_level }}</td>
+                    <td>{{ alert.risk_score }}</td>
+                    <td>{{ alert.message }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
