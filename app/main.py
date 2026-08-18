@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Form, Depends
+from fastapi import FastAPI, Request, Form, Depends, Cookie, Response
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -11,29 +11,66 @@ from app.services.notifier import send_sms_alert, send_email_alert
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Sentinel Early-Warning System")
+app = FastAPI(title="Sentinel Enterprise Warning Control")
 templates = Jinja2Templates(directory="app/templates")
 
-# Temporary in-memory dictionary to store live check results per zone
 check_results = {}
 
+# Helper to check auth status
+def is_authenticated(auth_session: str = Cookie(None)) -> bool:
+    return auth_session == "active_session"
+
+@app.get("/login")
+def login_page(request: Request, auth_session: str = Cookie(None)):
+    if is_authenticated(auth_session):
+        return RedirectResponse(url="/", status_code=303)
+    return templates.TemplateResponse(request=request, name="login.html")
+
+@app.post("/login")
+def login_action(response: Response, username: str = Form(...), password: str = Form(...)):
+    # Demo credentials check (Admin / sentinel2026)
+    if username == "admin" and password == "sentinel2026":
+        res = RedirectResponse(url="/", status_code=303)
+        res.set_cookie(key="auth_session", value="active_session", httponly=True)
+        return res
+    return RedirectResponse(url="/login?error=invalid", status_code=303)
+
+@app.get("/logout")
+def logout():
+    res = RedirectResponse(url="/login", status_code=303)
+    res.delete_cookie("auth_session")
+    return res
+
 @app.get("/")
-def home(request: Request, db: Session = Depends(get_db)):
+def dashboard(request: Request, db: Session = Depends(get_db), auth_session: str = Cookie(None)):
+    if not is_authenticated(auth_session):
+        return RedirectResponse(url="/login", status_code=303)
+
     zones = db.query(MonitoredZone).all()
     
-    # Attach latest check results to each zone object if available
     zones_data = []
+    active_alerts_count = 0
+    
     for zone in zones:
         result = check_results.get(zone.id, None)
+        if result and result.get("risk_score", 0) > 50:
+            active_alerts_count += 1
+            
         zones_data.append({
             "zone": zone,
             "result": result
         })
+
+    stats = {
+        "total_zones": len(zones),
+        "active_alerts": active_alerts_count,
+        "system_status": "OPERATIONAL"
+    }
         
     return templates.TemplateResponse(
         request=request, 
-        name="index.html", 
-        context={"zones_data": zones_data}
+        name="dashboard.html", 
+        context={"zones_data": zones_data, "stats": stats, "user": "Admin Operator"}
     )
 
 @app.post("/zones/add")
@@ -43,8 +80,12 @@ def add_zone(
     longitude: float = Form(...),
     subscriber_email: str = Form(""),
     subscriber_phone: str = Form(""),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    auth_session: str = Cookie(None)
 ):
+    if not is_authenticated(auth_session):
+        return RedirectResponse(url="/login", status_code=303)
+
     zone = MonitoredZone(
         name=name,
         latitude=latitude,
@@ -57,7 +98,10 @@ def add_zone(
     return RedirectResponse(url="/", status_code=303)
 
 @app.post("/zones/{zone_id}/check")
-def check_zone(zone_id: int, db: Session = Depends(get_db)):
+def check_zone(zone_id: int, db: Session = Depends(get_db), auth_session: str = Cookie(None)):
+    if not is_authenticated(auth_session):
+        return RedirectResponse(url="/login", status_code=303)
+
     zone = db.query(MonitoredZone).filter(MonitoredZone.id == zone_id).first()
     if zone:
         weather = fetch_weather_data(zone.latitude, zone.longitude)
@@ -66,7 +110,6 @@ def check_zone(zone_id: int, db: Session = Depends(get_db)):
         
         risk_score, alert_level = calculate_risk_score(wind_speed, precipitation)
         
-        # Store latest result to display on UI
         check_results[zone.id] = {
             "wind_speed": wind_speed,
             "precipitation": precipitation,

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel Operator Portal | Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-950 text-slate-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
+        <div class="text-center space-y-2">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 mb-2">
+                <i class="fa-solid fa-shield-halved text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">SENTINEL CONTROL</h1>
+            <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Early Warning & Siren Management</p>
+        </div>
+
+        <form action="/login" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Operator ID</label>
+                <div class="relative">
+                    <i class="fa-solid fa-user absolute left-3.5 top-3 text-slate-500 text-sm"></i>
+                    <input type="text" name="username" placeholder="admin" required 
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-amber-500 transition">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Access Passcode</label>
+                <div class="relative">
+                    <i class="fa-solid fa-key absolute left-3.5 top-3 text-slate-500 text-sm"></i>
+                    <input type="password" name="password" placeholder="••••••••" required 
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-amber-500 transition">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 bg-amber-500 hover:bg-amber-600 font-semibold text-slate-950 rounded-lg transition shadow-lg shadow-amber-500/20 text-sm">
+                Authenticate Control Center
+            </button>
+        </form>
+
+        <div class="p-3 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-500 text-center">
+            Demo Credentials: <span class="text-slate-300 font-mono">admin</span> / <span class="text-slate-300 font-mono">sentinel2026</span>
+        </div>
+    </div>
+
+</body>
+</html>
