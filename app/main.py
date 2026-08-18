@@ -17,7 +17,11 @@ templates = Jinja2Templates(directory="app/templates")
 @app.get("/")
 def home(request: Request, db: Session = Depends(get_db)):
     zones = db.query(MonitoredZone).all()
-    return templates.TemplateResponse("index.html", {"request": request, "zones": zones})
+    return templates.TemplateResponse(
+        request=request, 
+        name="index.html", 
+        context={"zones": zones}
+    )
 
 @app.post("/zones/add")
 def add_zone(
