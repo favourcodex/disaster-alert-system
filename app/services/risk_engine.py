@@ -1,29 +1,25 @@
-def calculate_disaster_risk(precipitation_mm: float, wind_kmh: float, temp_c: float) -> dict:
-    """Calculates a multi-variable disaster risk score (0-100)."""
-    # 1. Flood Component (Max 50 points) - 50mm precipitation = max score
-    flood_score = min(50.0, (precipitation_mm / 50.0) * 50.0)
+def calculate_risk_score(wind_speed: float, precipitation: float) -> tuple[float, str]:
+    """
+    Calculates disaster risk score based on wind speed (km/h) and precipitation (mm).
+    Returns (risk_score, alert_level)
+    """
+    # Wind risk component (max weight ~50)
+    wind_risk = min(wind_speed * 1.2, 50)
+    
+    # Rain risk component (max weight ~50)
+    rain_risk = min(precipitation * 2.0, 50)
+    
+    # Combined score (0 - 100)
+    risk_score = round(wind_risk + rain_risk, 1)
 
-    # 2. Wind Component (Max 30 points) - 90 km/h wind speed = max score
-    wind_score = min(30.0, (wind_kmh / 90.0) * 30.0)
-
-    # 3. Extreme Heat Component (Max 20 points) - > 40°C = max score
-    heat_score = 20.0 if temp_c >= 40.0 else max(0.0, (temp_c - 30.0) * 2.0)
-
-    total_score = round(flood_score + wind_score + heat_score, 2)
-
-    if total_score >= 70.0:
-        level = "CRITICAL"
-    elif total_score >= 40.0:
-        level = "MODERATE"
+    # Determine alert level
+    if risk_score >= 75:
+        alert_level = "CRITICAL"
+    elif risk_score >= 50:
+        alert_level = "HIGH"
+    elif risk_score >= 25:
+        alert_level = "MODERATE"
     else:
-        level = "LOW"
+        alert_level = "LOW"
 
-    return {
-        "risk_score": total_score,
-        "risk_level": level,
-        "breakdown": {
-            "flood": round(flood_score, 2),
-            "wind": round(wind_score, 2),
-            "heat": round(heat_score, 2),
-        },
-    }
+    return risk_score, alert_level
