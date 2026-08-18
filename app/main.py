@@ -2,10 +2,11 @@ from fastapi import FastAPI, Request, Form, Depends, Cookie, Response
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
+from typing import Optional
 
 from app.database import Base, engine, get_db
 from app.models import MonitoredZone
-from app.services.weather_api import fetch_weather_data
+from app.services.weather_api import fetch_weather_data, get_coordinates_by_name
 from app.services.risk_engine import calculate_risk_score
 from app.services.notifier import send_sms_alert, send_email_alert
 
@@ -16,7 +17,6 @@ templates = Jinja2Templates(directory="app/templates")
 
 check_results = {}
 
-# Helper to check auth status
 def is_authenticated(auth_session: str = Cookie(None)) -> bool:
     return auth_session == "active_session"
 
@@ -28,7 +28,6 @@ def login_page(request: Request, auth_session: str = Cookie(None)):
 
 @app.post("/login")
 def login_action(response: Response, username: str = Form(...), password: str = Form(...)):
-    # Demo credentials check (Admin / sentinel2026)
     if username == "admin" and password == "sentinel2026":
         res = RedirectResponse(url="/", status_code=303)
         res.set_cookie(key="auth_session", value="active_session", httponly=True)
@@ -47,7 +46,6 @@ def dashboard(request: Request, db: Session = Depends(get_db), auth_session: str
         return RedirectResponse(url="/login", status_code=303)
 
     zones = db.query(MonitoredZone).all()
-    
     zones_data = []
     active_alerts_count = 0
     
@@ -76,8 +74,8 @@ def dashboard(request: Request, db: Session = Depends(get_db), auth_session: str
 @app.post("/zones/add")
 def add_zone(
     name: str = Form(...),
-    latitude: float = Form(...),
-    longitude: float = Form(...),
+    latitude: Optional[float] = Form(None),
+    longitude: Optional[float] = Form(None),
     subscriber_email: str = Form(""),
     subscriber_phone: str = Form(""),
     db: Session = Depends(get_db),
@@ -86,10 +84,25 @@ def add_zone(
     if not is_authenticated(auth_session):
         return RedirectResponse(url="/login", status_code=303)
 
+    final_name = name
+    final_lat = latitude
+    final_lon = longitude
+
+    # Automatic Geocoding if coordinates aren't manually entered
+    if final_lat is None or final_lon is None:
+        geo_info = get_coordinates_by_name(name)
+        if geo_info:
+            final_lat = geo_info["latitude"]
+            final_lon = geo_info["longitude"]
+            if geo_info["country"]:
+                final_name = f"{geo_info['name']}, {geo_info['country']}"
+        else:
+            return RedirectResponse(url="/?error=notfound", status_code=303)
+
     zone = MonitoredZone(
-        name=name,
-        latitude=latitude,
-        longitude=longitude,
+        name=final_name,
+        latitude=final_lat,
+        longitude=final_lon,
         subscriber_email=subscriber_email,
         subscriber_phone=subscriber_phone
     )
@@ -116,12 +129,5 @@ def check_zone(zone_id: int, db: Session = Depends(get_db), auth_session: str = 
             "risk_score": risk_score,
             "alert_level": alert_level
         }
-        
-        if risk_score > 50:
-            msg = f"EMERGENCY ALERT: {zone.name} is at {alert_level} risk level (Score: {risk_score})."
-            if zone.subscriber_email:
-                send_email_alert(zone.subscriber_email, f"Disaster Alert: {zone.name}", msg)
-            if zone.subscriber_phone:
-                send_sms_alert(zone.subscriber_phone, msg)
 
     return RedirectResponse(url="/", status_code=303)
