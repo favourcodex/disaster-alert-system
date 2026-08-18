@@ -2,83 +2,64 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Disaster Alert System</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 30px; background-color: #f4f6f8; }
-        h1 { color: #1a252f; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #ddd; }
-        .LOW { color: green; font-weight: bold; }
-        .MODERATE { color: orange; font-weight: bold; }
-        .CRITICAL { color: red; font-weight: bold; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Disaster Early-Warning System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
-<body>
-    <h1>🌍 Community Disaster Early-Warning System</h1>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans antialiased">
+    <nav class="border-b border-slate-800 bg-slate-950/50 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-500 text-2xl"></i>
+                <span class="font-bold text-xl tracking-tight">Sentinel Alert System</span>
+            </div>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 mr-2 animate-pulse"></span> Network Active
+            </span>
+        </div>
+    </nav>
 
-    <div class="card">
-        <h2>Add New Global Location</h2>
-        <form action="/zones/add" method="post" style="display: flex; gap: 10px; align-items: center;">
-            <input type="text" name="name" placeholder="City/Zone Name (e.g., Tokyo)" required style="padding: 8px;">
-            <input type="number" step="any" name="latitude" placeholder="Latitude (e.g., 35.6762)" required style="padding: 8px;">
-            <input type="number" step="any" name="longitude" placeholder="Longitude (e.g., 139.6503)" required style="padding: 8px;">
-            <button type="submit" style="padding: 8px 16px;">Add Zone</button>
-        </form>
-    </div>
-    
-    <div class="card">
-        <h2>Monitored Zones & Active Status</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>Zone Name</th>
-                    <th>Latitude</th>
-                    <th>Longitude</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for zone in zones %}
-                <tr>
-                    <td>{{ zone.name }}</td>
-                    <td>{{ zone.latitude }}</td>
-                    <td>{{ zone.longitude }}</td>
-                    <td>
-                        <form action="/zones/{{ zone.id }}/check" method="post">
-                            <button type="submit">Run Emergency Check</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+        <!-- Add Zone Form -->
+        <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 shadow-xl backdrop-blur">
+            <h2 class="text-lg font-semibold mb-4 text-slate-200">Register Global Monitoring Target</h2>
+            <form action="/zones/add" method="post" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" name="name" placeholder="Location Name (e.g., Tokyo)" required class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500 transition">
+                <input type="number" step="any" name="latitude" placeholder="Latitude (e.g., 35.6762)" required class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500 transition">
+                <input type="number" step="any" name="longitude" placeholder="Longitude (e.g., 139.6503)" required class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500 transition">
+                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl px-4 py-2.5 text-sm transition shadow-lg shadow-amber-500/20">Add Location</button>
+            </form>
+        </div>
 
-    <div class="card">
-        <h2>Recent Alert Logs</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>Timestamp</th>
-                    <th>Zone ID</th>
-                    <th>Risk Level</th>
-                    <th>Risk Score</th>
-                    <th>Message</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for alert in alerts %}
-                <tr>
-                    <td>{{ alert.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                    <td>{{ alert.zone_id }}</td>
-                    <td class="{{ alert.risk_level }}">{{ alert.risk_level }}</td>
-                    <td>{{ alert.risk_score }}</td>
-                    <td>{{ alert.message }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+        <!-- Zones Table -->
+        <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 shadow-xl">
+            <h2 class="text-lg font-semibold mb-4 text-slate-200">Active Monitored Zones</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-700/50 text-slate-400 text-xs uppercase font-semibold">
+                            <th class="py-3 px-4">Zone Name</th>
+                            <th class="py-3 px-4">Coordinates</th>
+                            <th class="py-3 px-4 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-700/30 text-sm">
+                        {% for zone in zones %}
+                        <tr class="hover:bg-slate-700/20 transition">
+                            <td class="py-4 px-4 font-medium text-slate-200">{{ zone.name }}</td>
+                            <td class="py-4 px-4 text-slate-400">{{ zone.latitude }}, {{ zone.longitude }}</td>
+                            <td class="py-4 px-4 text-right">
+                                <form action="/zones/{{ zone.id }}/check" method="post" class="inline">
+                                    <button class="bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg px-3 py-1.5 text-xs font-medium transition">Run Emergency Check</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
 </body>
 </html>
