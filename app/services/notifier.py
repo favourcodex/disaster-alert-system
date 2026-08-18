@@ -40,3 +40,9 @@ def send_email_alert(to_email: str, subject: str, content: str):
     except Exception as e:
         print(f"Email Error: {e}")
         return False
+
+def send_email_alert(recipient: str, subject: str, message: str):
+    print(f"[EMAIL MOCK] To: {recipient} | Subject: {subject} | Body: {message}")
+
+def send_sms_alert(phone: str, message: str):
+    print(f"[SMS MOCK] To: {phone} | Body: {message}")
